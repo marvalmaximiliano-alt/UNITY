@@ -1,6 +1,6 @@
 // Asteroide.cs
 // Cae desde arriba girando. Si lo toca una bala se rompe (los grandes aguantan 2 balas).
-// Si toca la nave, la nave pierde una vida.
+// Si toca la nave, la nave pierde una vida (o gasta el escudo).
 using UnityEngine;
 
 public class Asteroide : MonoBehaviour
@@ -46,7 +46,7 @@ public class Asteroide : MonoBehaviour
             golpes--;
             if (golpes <= 0)
             {
-                GameManager.Instancia.SumarPuntos(puntos);
+                GameManager.Instancia.RegistrarEliminacion(puntos);
                 Romper();
             }
             else
@@ -64,6 +64,14 @@ public class Asteroide : MonoBehaviour
             jugador.Golpeado();
             Romper();
         }
+    }
+
+    // La bomba lo destruye de golpe (y da puntos)
+    public void Detonar()
+    {
+        if (destruido) return;
+        GameManager.Instancia.RegistrarEliminacion(puntos);
+        Romper();
     }
 
     void Romper()

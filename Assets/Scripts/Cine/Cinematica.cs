@@ -11,6 +11,7 @@
 //   Planeta (origen) -> Estacion (300,0,0) -> Campo de asteroides (-300,0,0) -> Jefe (0,400,0)
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class Cinematica : MonoBehaviour
@@ -35,6 +36,10 @@ public class Cinematica : MonoBehaviour
 
     [Header("Opciones")]
     public bool detenerAlTerminar = true;   // para el modo Play solo cuando acaba (util al grabar)
+
+    // true cuando la cinematica se abre desde el menu del juego (boton VER INTRO):
+    // al terminar (o al pulsar Escape) vuelve al juego.
+    public static bool vieneDelMenu;
 
     static readonly Vector3 ZonaEstacion = new Vector3(300f, 0f, 0f);
     static readonly Vector3 ZonaAsteroides = new Vector3(-300f, 0f, 0f);
@@ -72,6 +77,7 @@ public class Cinematica : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
+        if (GetComponent<PostProceso>() == null) gameObject.AddComponent<PostProceso>();   // bloom + vineta
         ConfigurarEscena();
         CrearMundo();
         CrearInterfaz();
@@ -159,6 +165,12 @@ public class Cinematica : MonoBehaviour
 
     void Update()
     {
+        if (vieneDelMenu && Entrada.PausaPresionada())
+        {
+            TerminarCinematica();
+            return;
+        }
+
         if (orbitaEstacion && estacion != null)
         {
             anguloEstacion += 3.6f * Time.deltaTime;
@@ -323,8 +335,26 @@ public class Cinematica : MonoBehaviour
         yield return StartCoroutine(Animar.Alfa(txtTitulo, 0f, 1f));
 
         Time.timeScale = 1f;
+        TerminarCinematica();
+    }
+
+    // Al acabar: si vino del menu vuelve al juego; si se esta grabando en el editor, detiene el Play.
+    void TerminarCinematica()
+    {
+        Time.timeScale = 1f;
 #if UNITY_EDITOR
-        if (detenerAlTerminar) UnityEditor.EditorApplication.isPlaying = false;
+        if (vieneDelMenu)
+        {
+            vieneDelMenu = false;
+            SceneManager.LoadScene("StarRush");
+        }
+        else if (detenerAlTerminar)
+        {
+            UnityEditor.EditorApplication.isPlaying = false;
+        }
+#else
+        vieneDelMenu = false;
+        SceneManager.LoadScene("StarRush");
 #endif
     }
 
